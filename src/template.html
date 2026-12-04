@@ -65,6 +65,16 @@ button{font:inherit;color:inherit}
 .rail div.on{opacity:1}.rail div.on::after{background:var(--re-accent);transform:scale(1.7)}
 .rail div:not(.on) span{opacity:0}
 .rail div{opacity:1}
+/* Indicación de scroll: aparece tras la intro y se desvanece al primer desplazamiento */
+.hint{position:absolute;left:50%;bottom:var(--hint-b,22px);z-index:11;display:flex;align-items:center;gap:12px;padding:9px 18px 9px 14px;border-radius:999px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(30,30,30,.08);font:400 10px Poppins;letter-spacing:.22em;text-transform:uppercase;color:var(--re-ink);white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,8px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.hint.on{opacity:1;transform:translate(-50%,0)}
+.hint.off{opacity:0;transform:translate(-50%,6px);transition-duration:.5s}
+.hint i{position:relative;width:1px;height:18px;background:rgba(30,30,30,.18);overflow:hidden}
+.hint i::after{content:"";position:absolute;left:-1px;top:-6px;width:3px;height:6px;border-radius:2px;background:var(--re-accent);animation:hintDrop 1.8s var(--ease) infinite}
+@keyframes hintDrop{0%{transform:translateY(0);opacity:0}25%{opacity:1}80%{transform:translateY(22px);opacity:1}100%{transform:translateY(22px);opacity:0}}
+@media(max-width:420px){.hint{letter-spacing:.16em;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.hint i::after{animation:none;top:6px}}
+.vid .hint{display:none!important}
 .end{position:absolute;inset:0;z-index:14;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .6s}
 .end.on{opacity:1;pointer-events:auto}
 .end div{background:rgba(255,255,255,.97);box-shadow:var(--shadow);padding:34px 40px;text-align:center;max-width:min(520px,calc(100% - 40px))}
@@ -132,6 +142,7 @@ button{font:inherit;color:inherit}
     <button class="snd" id="snd" type="button" aria-pressed="false" aria-label="Activar sonido"></button>
     <button class="auto" id="auto" type="button" aria-pressed="false"><i id="autoIcon"></i><span id="autoTxt">Automático</span></button>
     <nav class="rail" id="rail" aria-label="Capítulos"></nav>
+    <div class="hint" id="hint" aria-hidden="true"><i></i>Desliza hacia abajo para comenzar</div>
     <div class="cap" id="cap"><small id="capK"></small><b id="capT"></b><span id="capD"></span></div>
     <div class="end" id="end"><div><img src="logo-ink.png" alt=""><h2>Gracias por construir <em>resultados</em> con nosotros</h2><p>Nos vemos en 2027 para el siguiente proyecto.</p><button type="button" id="again">Ver de nuevo</button></div></div>
   </section>

@@ -70,6 +70,24 @@ if (!VIDEO) {
   sndBtn.addEventListener('click', () => { if (!Snd.ctx) Snd.start(); else Snd.setOn(!Snd.on); if (Snd.ctx && Snd.on && !Snd.air) { Snd.S.air(Snd.now(), 3600); Snd.air = true; } sndUI(); });
   sndUI();
   await introP;
+  // Letrero "Desliza hacia abajo": entra cuando termina la cortina de la intro y se va al primer scroll
+  {
+    const hint = document.getElementById('hint'), capBox = document.getElementById('cap');
+    let gone = false;
+    const place = () => {   // si choca con la tarjeta de la escena, sube justo encima de ella
+      hint.style.removeProperty('--hint-b');
+      const a = hint.getBoundingClientRect(), b = capBox.getBoundingClientRect();
+      if (a.left < b.right + 12 && a.right > b.left - 12) hint.style.setProperty('--hint-b', (capBox.offsetHeight + 22 + 14) + 'px');
+    };
+    const hide = () => { if (gone) return; gone = true; removeEventListener('scroll', onScroll); removeEventListener('resize', place); hint.classList.add('off'); setTimeout(() => hint.remove(), 700); };
+    const onScroll = () => { if (p > .002) hide(); };
+    if (p > .002) hint.remove();
+    else {
+      addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', place);
+      autoBtn.addEventListener('click', hide, { once: true });
+      setTimeout(() => { if (gone) return; place(); hint.classList.add('on'); }, 1100);
+    }
+  }
   Snd.fire((S, at) => { S.air(at, 3600); Snd.air = true; });
   sndUI();
   renderer.setAnimationLoop(() => {
