@@ -1,14 +1,21 @@
 # Genera la locución con la API de Google AI Studio (Gemini TTS) y la mezcla con la pista del video.
-# Requisitos: pip install requests  ·  ffmpeg en el PATH  ·  variable de entorno GEMINI_API_KEY
-#   PowerShell:  $env:GEMINI_API_KEY = "tu_clave"
-# Uso:  python tools/voz_gemini.py            -> genera voz/*.wav y frames/track_con_voz.wav
-# Verificar en https://ai.google.dev/gemini-api/docs/speech-generation el nombre vigente del modelo TTS y las voces.
-import os, json, base64, wave, subprocess, requests
+# Requisitos: pip install requests  ·  ffmpeg en el PATH  ·  clave de Google AI Studio en GEMINI_API_KEY
+#   o en un archivo .env en la raíz del proyecto (no se sube a git):  GEMINI_API_KEY=tu_clave
+# Uso:  python tools/voz_gemini.py                 -> genera voz/*.wav y frames/track_con_voz.wav
+#       python tools/voz_gemini.py --muestra       -> solo la primera línea con cada voz de VOCES_MUESTRA (voz/muestras/)
+# Formato vigente (dic 2026): https://ai.google.dev/gemini-api/docs/speech-generation
+import os, sys, base64, wave, subprocess, requests
 
-MODEL = os.environ.get('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts')
-VOICE = os.environ.get('GEMINI_VOICE', 'Kore')          # probar también: Charon, Aoede, Puck…
-STYLE = 'Lee en español de México, con voz cálida, serena y profesional, ritmo pausado, como un anuncio inmobiliario elegante: '
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+envf = os.path.join(ROOT, '.env')
+if os.path.exists(envf):
+    for ln in open(envf, encoding='utf-8-sig'):
+        k, _, v = ln.strip().partition('=')
+        if k and v and not k.startswith('#'): os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+MODEL = os.environ.get('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts')
+VOICE = os.environ.get('GEMINI_VOICE', 'Sulafat')       # Sulafat (Warm); probar también Achernar (Soft), Gacrux (Mature), Charon (Informative)
+VOCES_MUESTRA = ['Sulafat', 'Achernar', 'Gacrux', 'Charon', 'Algieba', 'Vindemiatrix']
+STYLE = 'warm, calm and elegant, speaking slowly, like a premium real estate film'
 VOZ = os.path.join(ROOT, 'voz'); os.makedirs(VOZ, exist_ok=True)
 
 # (segundo de inicio en el video, texto) — sincronizado con la línea de tiempo del video de 66 s
@@ -29,15 +36,24 @@ GUION = [
     (62.2, 'Nos vemos en dos mil veintisiete.'),
 ]
 
-def tts(text, out):
+def tts(text, out, voice=VOICE):
     url = f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent'
-    body = {'contents': [{'parts': [{'text': STYLE + text}]}],
-            'generationConfig': {'responseModalities': ['AUDIO'],
-                                 'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': VOICE}}}}}
-    r = requests.post(url, params={'key': os.environ['GEMINI_API_KEY']}, json=body, timeout=120); r.raise_for_status()
-    pcm = base64.b64decode(r.json()['candidates'][0]['content']['parts'][0]['inlineData']['data'])
-    with wave.open(out, 'wb') as w:   # la API entrega PCM 16 bits, 24 kHz, mono
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+    body = {'contents': [{'role': 'user', 'parts': [{'text': text, 'speech_metadata': {'style': STYLE}}]}],
+            'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {'voiceConfig': {'voice': voice}}}}
+    r = requests.post(url, headers={'x-goog-api-key': os.environ['GEMINI_API_KEY']}, json=body, timeout=180)
+    if not r.ok: sys.exit(f'Error {r.status_code}: {r.text[:600]}')
+    data = base64.b64decode(r.json()['candidates'][0]['content']['parts'][0]['inlineData']['data'])
+    if data[:4] == b'RIFF':           # respuesta normal: WAV completo (24 kHz, mono, 16 bits)
+        open(out, 'wb').write(data)
+    else:                             # PCM sin encabezado
+        with wave.open(out, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
+
+if '--muestra' in sys.argv:
+    d = os.path.join(VOZ, 'muestras'); os.makedirs(d, exist_ok=True)
+    for v in VOCES_MUESTRA:
+        f = os.path.join(d, f'{v}.wav'); print('muestra', v); tts(GUION[1][1] + ' ' + GUION[2][1], f, v)
+    print('Muestras en', d); sys.exit()
 
 files = []
 for i, (t, text) in enumerate(GUION):

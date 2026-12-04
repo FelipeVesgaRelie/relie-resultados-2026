@@ -81,6 +81,9 @@ const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x, eio = x => x < .5 ?
 const seg = (t, a, d) => Math.min(1, Math.max(0, (t - a) / d));
 const IT = { seal: 300, hold: 2100, sealOut: 4500, rel: 6000, lieOut: 9780, box: 10570, sul: 11270, line: 13110, sub: 14010, exit: 16810, wipe: 17810, end: 18710 };
 let introResolve; const introP = new Promise(r => introResolve = r);
+// mientras corre la intro la página no se desplaza (en celular el gesto de deslizar movía la escena por debajo
+// y el letrero "Desliza hacia abajo" se descartaba antes de aparecer); se libera cuando entra la cortina
+if (!VIDEO) { document.documentElement.classList.add('lock'); introP.then(() => document.documentElement.classList.remove('lock')); }
 let introAt = () => true, introReady = false;
 const introSetup = (async () => {
   await document.fonts.load('700 120px "Playfair Display"').catch(() => {});

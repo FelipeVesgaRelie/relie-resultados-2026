@@ -85,7 +85,8 @@ button{font:inherit;color:inherit}
 .end button{min-height:46px;padding:0 24px;border:0;background:var(--re-accent);color:#fff;font:500 11px Poppins;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 .end button.g{background:transparent;color:var(--re-ink)}
 /* Intro motion graphics */
-.intro{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;overflow:hidden}
+.intro{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;overflow:hidden;touch-action:none;overscroll-behavior:none}
+html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .intro .seal{position:absolute;width:min(300px,56vw);opacity:0}
 .intro .word{position:relative;display:flex;align-items:baseline;font:700 clamp(58px,12vw,168px)/1 "Playfair Display";letter-spacing:-.01em;white-space:nowrap}
 .intro .re{display:inline-flex;color:var(--re-accent)}
@@ -251,6 +252,9 @@ const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x, eio = x => x < .5 ?
 const seg = (t, a, d) => Math.min(1, Math.max(0, (t - a) / d));
 const IT = { seal: 300, hold: 2100, sealOut: 4500, rel: 6000, lieOut: 9780, box: 10570, sul: 11270, line: 13110, sub: 14010, exit: 16810, wipe: 17810, end: 18710 };
 let introResolve; const introP = new Promise(r => introResolve = r);
+// mientras corre la intro la página no se desplaza (en celular el gesto de deslizar movía la escena por debajo
+// y el letrero "Desliza hacia abajo" se descartaba antes de aparecer); se libera cuando entra la cortina
+if (!VIDEO) { document.documentElement.classList.add('lock'); introP.then(() => document.documentElement.classList.remove('lock')); }
 let introAt = () => true, introReady = false;
 const introSetup = (async () => {
   await document.fonts.load('700 120px "Playfair Display"').catch(() => {});

@@ -85,7 +85,8 @@ button{font:inherit;color:inherit}
 .end button{min-height:46px;padding:0 24px;border:0;background:var(--re-accent);color:#fff;font:500 11px Poppins;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
 .end button.g{background:transparent;color:var(--re-ink)}
 /* Intro motion graphics */
-.intro{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;overflow:hidden}
+.intro{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;overflow:hidden;touch-action:none;overscroll-behavior:none}
+html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .intro .seal{position:absolute;width:min(300px,56vw);opacity:0}
 .intro .word{position:relative;display:flex;align-items:baseline;font:700 clamp(58px,12vw,168px)/1 "Playfair Display";letter-spacing:-.01em;white-space:nowrap}
 .intro .re{display:inline-flex;color:var(--re-accent)}
