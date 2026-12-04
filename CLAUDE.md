@@ -27,14 +27,7 @@ Experiencia web 3D (Three.js) y video vertical para presentar a los clientes de 
 Las cifras son **de ejemplo** (cliente ficticio en `web/lib/relie.js`: 4,812 leads, 612 citas, 388 visitas, 74 ventas, ROI 6.8x, 1.9M alcance). Hay que reemplazarlas por las reales de Chapultepec 427 antes de enviar.
 
 ## Pendiente (donde se quedó la conversación)
-1. **GitHub:** crear el repo (con la cuenta que el usuario elija, **no** la vinculada antes) y desplegar `web/` en GitHub Pages. Sugerido:
-   ```powershell
-   gh auth login                      # elegir la cuenta nueva
-   cd relie-resultados-2026
-   git init; git add .; git commit -m "Reliê Resultados 2026 · Chapultepec 427"
-   gh repo create relie-resultados-2026 --private --source . --push
-   ```
-   Para Pages, publicar la carpeta `web/` (por ejemplo con un workflow de GitHub Actions `actions/upload-pages-artifact` con `path: web`, o moviendo `web/` a `docs/` y activando Pages desde `/docs`). Nota: GitHub Pages en repos privados requiere plan de pago; si no, hacerlo público.
+1. ~~**GitHub**~~ **Hecho (2026-12-04):** repo público `FelipeVesgaRelie/relie-resultados-2026` (cuenta FelipeVesgaRelie, **nunca** felipevesga2003-blip). Pages se publica solo con `.github/workflows/pages.yml` (sube `web/`) en cada push a `main`: https://felipevesgarelie.github.io/relie-resultados-2026/ . El repo tiene identidad y credenciales locales de esa cuenta; antes de hacer push, confirmar con `gh auth status` que la cuenta activa sea FelipeVesgaRelie (`gh auth switch` si no).
 2. **Voz con Google AI Studio:** `$env:GEMINI_API_KEY="..."` y `python tools/voz_gemini.py`. Revisar el guion (en el script) con el usuario antes de generar; confirmar modelo y voz vigentes en la documentación de Gemini TTS. Luego unir la pista con el video (comando impreso al final del script). Si cambian los tiempos, ajustar los segundos del guion: la línea de tiempo está en `src/_loop.js` (`TOUR0`, `TOUR`, `pAt`) y las cifras aparecen en p = .2, .3, .4, .5, .6, .7.
 3. **WhatsApp:** el MP4 pesa ~39 MB; si se necesita enviar directo, comprimir (por ejemplo `-crf 26`).
 
