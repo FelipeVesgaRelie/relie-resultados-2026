@@ -4,7 +4,7 @@
 # Uso:  python tools/voz_gemini.py                 -> genera voz/*.wav y frames/track_con_voz.wav
 #       python tools/voz_gemini.py --muestra       -> solo la primera línea con cada voz de VOCES_MUESTRA (voz/muestras/)
 # Formato vigente (dic 2026): https://ai.google.dev/gemini-api/docs/speech-generation
-import os, sys, base64, wave, subprocess, requests
+import os, re, sys, time, base64, wave, subprocess, requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 envf = os.path.join(ROOT, '.env')
@@ -40,7 +40,11 @@ def tts(text, out, voice=VOICE):
     url = f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent'
     body = {'contents': [{'role': 'user', 'parts': [{'text': text, 'speech_metadata': {'style': STYLE}}]}],
             'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {'voiceConfig': {'voice': voice}}}}
-    r = requests.post(url, headers={'x-goog-api-key': os.environ['GEMINI_API_KEY']}, json=body, timeout=180)
+    for intento in range(8):   # el plan gratuito permite pocas peticiones por minuto: esperar y reintentar
+        r = requests.post(url, headers={'x-goog-api-key': os.environ['GEMINI_API_KEY']}, json=body, timeout=180)
+        if r.status_code != 429 or 'per day' in r.text.lower() or 'perday' in r.text.lower(): break
+        m = re.search(r'retry in ([\d.]+)s', r.text); espera = float(m.group(1)) + 2 if m else 30
+        print(f'  límite por minuto; espero {espera:.0f} s'); time.sleep(espera)
     if not r.ok: sys.exit(f'Error {r.status_code}: {r.text[:600]}')
     data = base64.b64decode(r.json()['candidates'][0]['content']['parts'][0]['inlineData']['data'])
     if data[:4] == b'RIFF':           # respuesta normal: WAV completo (24 kHz, mono, 16 bits)
@@ -52,7 +56,9 @@ def tts(text, out, voice=VOICE):
 if '--muestra' in sys.argv:
     d = os.path.join(VOZ, 'muestras'); os.makedirs(d, exist_ok=True)
     for v in VOCES_MUESTRA:
-        f = os.path.join(d, f'{v}.wav'); print('muestra', v); tts(GUION[1][1] + ' ' + GUION[2][1], f, v)
+        f = os.path.join(d, f'{v}.wav')
+        if os.path.exists(f): continue
+        print('muestra', v); tts(GUION[1][1] + ' ' + GUION[2][1], f, v)
     print('Muestras en', d); sys.exit()
 
 files = []
